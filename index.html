@@ -1,0 +1,855 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Conectores de Palabras</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #f5f5f5;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .game-container {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            padding: 40px;
+            max-width: 800px;
+            width: 100%;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .theme-selector {
+            margin: 20px 0;
+            text-align: center;
+        }
+
+        .theme-selector select {
+            padding: 10px 15px;
+            border-radius: 8px;
+            border: 2px solid #e9ecef;
+            font-size: 1em;
+            background: white;
+            cursor: pointer;
+            min-width: 200px;
+        }
+
+        .theme-selector select:focus {
+            outline: none;
+            border-color: #3498db;
+        }
+
+        .title {
+            font-size: 2.2em;
+            color: #2c3e50;
+            margin-bottom: 10px;
+            font-weight: 300;
+        }
+
+        .subtitle {
+            color: #7f8c8d;
+            font-size: 1.1em;
+            margin-bottom: 20px;
+        }
+
+        .score {
+            background: #3498db;
+            color: white;
+            padding: 8px 20px;
+            border-radius: 25px;
+            display: inline-block;
+            font-weight: 500;
+        }
+
+        .game-board {
+            display: grid;
+            grid-template-columns: 1fr auto 1fr;
+            gap: 40px;
+            align-items: start;
+            margin: 30px 0;
+        }
+
+        .column {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .word-item {
+            background: #f8f9fa;
+            border: 2px solid #e9ecef;
+            padding: 15px 20px;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-size: 1.1em;
+            text-align: center;
+            position: relative;
+            font-weight: 500;
+        }
+
+        .word-item:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+            border-color: #3498db;
+        }
+
+        .word-item.selected {
+            background: #3498db;
+            color: white;
+            border-color: #2980b9;
+            transform: translateY(-2px);
+        }
+
+        .word-item.matched {
+            background: #2ecc71;
+            color: white;
+            border-color: #27ae60;
+            cursor: default;
+            opacity: 0.8;
+        }
+
+        .word-item.matched:hover {
+            transform: none;
+        }
+
+        .word-item.error {
+            background: #e74c3c;
+            color: white;
+            border-color: #c0392b;
+            animation: shake 0.5s ease-in-out;
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-5px); }
+            75% { transform: translateX(5px); }
+        }
+
+        .connection-area {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            min-height: 300px;
+        }
+
+        .connection-line {
+            width: 3px;
+            background: #3498db;
+            position: absolute;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+
+        .connection-line.active {
+            opacity: 1;
+        }
+
+        .controls {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            margin-top: 30px;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            padding: 12px 30px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 1em;
+            font-weight: 500;
+            transition: all 0.3s ease;
+        }
+
+        .btn-primary {
+            background: #3498db;
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: #2980b9;
+            transform: translateY(-1px);
+        }
+
+        .btn-secondary {
+            background: #95a5a6;
+            color: white;
+        }
+
+        .btn-secondary:hover {
+            background: #7f8c8d;
+            transform: translateY(-1px);
+        }
+
+        .btn-success {
+            background: #2ecc71;
+            color: white;
+        }
+
+        .btn-success:hover {
+            background: #27ae60;
+            transform: translateY(-1px);
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .modal.show {
+            display: flex;
+        }
+
+        .modal-content {
+            background: white;
+            padding: 30px;
+            border-radius: 15px;
+            max-width: 500px;
+            width: 90%;
+            max-height: 80vh;
+            overflow-y: auto;
+        }
+
+        .modal-title {
+            font-size: 1.5em;
+            margin-bottom: 20px;
+            color: #2c3e50;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 500;
+            color: #2c3e50;
+        }
+
+        .form-group input, .form-group select {
+            width: 100%;
+            padding: 10px 15px;
+            border: 2px solid #e9ecef;
+            border-radius: 8px;
+            font-size: 1em;
+        }
+
+        .form-group input:focus, .form-group select:focus {
+            outline: none;
+            border-color: #3498db;
+        }
+
+        .pair-input {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+
+        .pairs-container {
+            max-height: 200px;
+            overflow-y: auto;
+            border: 1px solid #e9ecef;
+            border-radius: 8px;
+            padding: 15px;
+            margin-bottom: 20px;
+        }
+
+        .pair-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 8px;
+            background: #f8f9fa;
+            border-radius: 5px;
+            margin-bottom: 8px;
+        }
+
+        .delete-btn {
+            background: #e74c3c;
+            color: white;
+            border: none;
+            border-radius: 3px;
+            padding: 5px 10px;
+            cursor: pointer;
+            font-size: 0.9em;
+        }
+
+        .delete-btn:hover {
+            background: #c0392b;
+        }
+
+        .message {
+            text-align: center;
+            margin-top: 20px;
+            padding: 15px;
+            border-radius: 8px;
+            font-weight: 500;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+
+        .message.show {
+            opacity: 1;
+        }
+
+        .message.success {
+            background: #d5edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+
+        .message.error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+
+        @media (max-width: 768px) {
+            .game-board {
+                grid-template-columns: 1fr;
+                gap: 20px;
+            }
+            
+            .connection-area {
+                order: -1;
+                min-height: auto;
+                margin-bottom: 20px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container">
+        <div class="header">
+            <h1 class="title">Conectores de Palabras</h1>
+            <p class="subtitle">Conecta las palabras relacionadas</p>
+            <div class="score">Puntuación: <span id="score">0</span></div>
+            <br><br>
+            Selecciona el tema 
+            <div class="theme-selector">
+                <select id="themeSelect" onchange="changeTheme()">
+                    <option value="general">Animales/Uywakuna</option>
+                    <option value="business">Días de la Semana/punchaukuna</option>
+                    <option value="science">Colores/Llinpikuna</option>
+                    <option value="technology">Figuras Geometricas/Chirusqa</option>
+                    <option value="education">Meses/Killakuna</option>
+                    <option value="psychology">Comida/Mikuykuna</option>
+                </select>
+            </div>
+        </div>
+
+        <div class="game-board">
+            <div class="column" id="leftColumn"></div>
+            
+            <div class="connection-area">
+                <svg width="100" height="300" style="position: absolute;">
+                    <line id="connectionLine" x1="0" y1="0" x2="100" y2="0" 
+                          stroke="#3498db" stroke-width="3" opacity="0"/>
+                </svg>
+            </div>
+            
+            <div class="column" id="rightColumn"></div>
+        </div>
+
+        <div class="controls">
+            <button class="btn btn-secondary" onclick="clearSelection()">Limpiar</button>
+            <button class="btn btn-primary" onclick="newGame()">Nuevo Juego</button>
+        </div>
+
+        <div id="message" class="message"></div>
+    </div>
+
+    <!-- Modal para añadir palabras -->
+    <div id="addWordsModal" class="modal">
+        <div class="modal-content">
+            <h2 class="modal-title">Añadir Palabras al Tema</h2>
+            
+            <div class="form-group">
+                <label>Seleccionar tema:</label>
+                <select id="addWordsThemeSelect"></select>
+            </div>
+
+            <div class="form-group">
+                <label>Nuevos pares de palabras:</label>
+                <div class="pair-input">
+                    <input type="text" id="leftWord" placeholder="Palabra izquierda">
+                    <input type="text" id="rightWord" placeholder="Palabra derecha">
+                </div>
+                <button class="btn btn-primary" onclick="addWordPair()" style="width: 100%; margin-top: 10px;">Añadir Par</button>
+            </div>
+
+            <div class="pairs-container" id="newPairsList"></div>
+
+            <div style="display: flex; gap: 10px;">
+                <button class="btn btn-success" onclick="saveWordPairs()">Guardar Cambios</button>
+                <button class="btn btn-secondary" onclick="closeModal('addWordsModal')">Cancelar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal para crear tema -->
+    <div id="addThemeModal" class="modal">
+        <div class="modal-content">
+            <h2 class="modal-title">Crear Nuevo Tema</h2>
+            
+            <div class="form-group">
+                <label>Nombre del tema:</label>
+                <input type="text" id="themeName" placeholder="Ej: Historia, Geografía, etc.">
+            </div>
+
+            <div class="form-group">
+                <label>Pares de palabras (mínimo 6):</label>
+                <div class="pair-input">
+                    <input type="text" id="newThemeLeftWord" placeholder="Palabra izquierda">
+                    <input type="text" id="newThemeRightWord" placeholder="Palabra derecha">
+                </div>
+                <button class="btn btn-primary" onclick="addThemePair()" style="width: 100%; margin-top: 10px;">Añadir Par</button>
+            </div>
+
+            <div class="pairs-container" id="themeWordsList"></div>
+
+            <div style="display: flex; gap: 10px;">
+                <button class="btn btn-success" onclick="saveNewTheme()">Crear Tema</button>
+                <button class="btn btn-secondary" onclick="closeModal('addThemeModal')">Cancelar</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const themes = {
+            general: [
+                {left: "Perro", right: "Allqu"},
+                {left: "Vaca", right: "Waka"},
+                {left: "Gallina", right: "Wallpa"},
+                {left: "Caballo", right: "Isu"},
+                {left: "Serpiente", right: "Amaru"},
+                {left: "Cerdo", right: "Kuchi"},
+                {left: "Burro", right: "Asnu"},
+                {left: "Pez", right: "Challwa"},
+                {left: "Sapo", right: "Qampatu"},
+                {left: "Pájaro", right: "Pichiru"},
+                {left: "Gato", right: "Misi"},
+                {left: "Aguila", right: "Anka"}
+            ],
+            business: [
+                {left: "Lunes", right: "Killachay"},
+                {left: "Martes", right: "Antichay"},
+                {left: "Miercoles", right: "Qoyllurchay"},
+                {left: "Jueves", right: "Illapachay"},
+                {left: "Viernes", right: "Chaskachay"},
+                {left: "Sabado", right: "Kuychichay"},
+                {left: "Domingo", right: "Intichay"},
+            ],
+            science: [
+                {left: "Azul", right: "Anqas"},
+                {left: "Amarrillo", right: "Qillu"},
+                {left: "Rojo", right: "Puka"},
+                {left: "Verde", right: "Qumir"},
+                {left: "Marrón", right: "Chunpi"},
+                {left: "Blanco", right: "Yuraq"},
+                {left: "Negro", right: "Yana"},
+                {left: "Naranja", right: "Nina Puka"},
+                {left: "Plomo", right: "Uqi"},
+                {left: "Morado", right: "Kulli"},
+                {left: "Celeste", right: "Qamya Anqas"},
+                {left: "Rosado", right: "Qamya Puka"}
+            ],
+            technology: [
+                {left: "Circulo", right: "Muyu/Ruyru"},
+                {left: "Cuadrado", right: "Tawa Kuchu"},
+                {left: "Triangulo", right: "Kimsa Kuchu"},
+                {left: "Rectangulo", right: "Chutasqa Tawa'Kuchu"},
+                {left: "Plano", right: "Pasaqlla"},
+                {left: "Pentagono", right: "Pichqa Kuchu"},
+                {left: "Hexágono", right: "Suqta Kuchu"},
+                {left: "Heptagono", right: "Qanchis Kuchu"},
+                {left: "Decagono", right: "Chunkna Kuchu"},
+                {left: "ZigZag", right: "Qenqo Qenqo"},
+            ],
+            education: [
+                {left: "Enero", right: "Kamay Raymi killa"},
+                {left: "Febrero", right: "Hatun Puquy killa"},
+                {left: "Marzo", right: "Pauqar Waray killa"},
+                {left: "Abril", right: "Ayriway killa"},
+                {left: "Mayo", right: "Aymuray killa"},
+                {left: "Junio", right: "Inti Raymi Killa"},
+                {left: "Julio", right: "Anta Situwa killa"},
+                {left: "Agosto", right: "QhapaqSitua killa"},
+                {left: "Septiembre", right: "Unu Raymi Killa"},
+                {left: "Octubre", right: "Qoya Raymi killa"},
+                {left: "Noviembre", right: "Ayamarka killa"},
+                {left: "Diciembre", right: "Qapaq Raymi killa"}
+            ],
+            psychology: [
+                {left: "Pan", right: "Tanta"},
+                {left: "Maiz", right: "Sara"},
+                {left: "Azucar", right: "Miskiq"},
+                {left: "Agua", right: "Yaku/Unu"},
+                {left: "Huevo", right: "Runtu"},
+                {left: "Carne", right: "Aycha"},
+                {left: "Sal", right: "Kachi"},
+                {left: "Ají", right: "Uchu"},
+                {left: "Chicha", right: "Aqa"},
+                {left: "Mani", right: "Inchi"}
+            ]
+        };
+
+        let currentTheme = 'general';
+        let currentPairs = [];
+        let selectedLeft = null;
+        let selectedRight = null;
+        let score = 0;
+        let matchedPairs = 0;
+        let tempWordPairs = []; // Para almacenar pares temporalmente en los modales
+        let tempThemePairs = [];
+
+        function changeTheme() {
+            const themeSelect = document.getElementById('themeSelect');
+            currentTheme = themeSelect.value;
+            initGame();
+        }
+
+        // Funciones para modales
+        function openAddWordsModal() {
+            const modal = document.getElementById('addWordsModal');
+            const themeSelect = document.getElementById('addWordsThemeSelect');
+            
+            // Llenar selector de temas
+            themeSelect.innerHTML = '';
+            Object.keys(themes).forEach(themeKey => {
+                const option = document.createElement('option');
+                option.value = themeKey;
+                option.textContent = getThemeDisplayName(themeKey);
+                themeSelect.appendChild(option);
+            });
+            
+            tempWordPairs = [];
+            updateNewPairsList();
+            modal.classList.add('show');
+        }
+
+        function openAddThemeModal() {
+            const modal = document.getElementById('addThemeModal');
+            tempThemePairs = [];
+            updateThemeWordsList();
+            document.getElementById('themeName').value = '';
+            modal.classList.add('show');
+        }
+
+        function closeModal(modalId) {
+            document.getElementById(modalId).classList.remove('show');
+            
+            // Limpiar campos
+            if (modalId === 'addWordsModal') {
+                document.getElementById('leftWord').value = '';
+                document.getElementById('rightWord').value = '';
+                tempWordPairs = [];
+            } else if (modalId === 'addThemeModal') {
+                document.getElementById('themeName').value = '';
+                document.getElementById('newThemeLeftWord').value = '';
+                document.getElementById('newThemeRightWord').value = '';
+                tempThemePairs = [];
+            }
+        }
+
+        function addWordPair() {
+            const leftWord = document.getElementById('leftWord').value.trim();
+            const rightWord = document.getElementById('rightWord').value.trim();
+            
+            if (leftWord && rightWord) {
+                tempWordPairs.push({left: leftWord, right: rightWord});
+                document.getElementById('leftWord').value = '';
+                document.getElementById('rightWord').value = '';
+                updateNewPairsList();
+            }
+        }
+
+        function addThemePair() {
+            const leftWord = document.getElementById('newThemeLeftWord').value.trim();
+            const rightWord = document.getElementById('newThemeRightWord').value.trim();
+            
+            if (leftWord && rightWord) {
+                tempThemePairs.push({left: leftWord, right: rightWord});
+                document.getElementById('newThemeLeftWord').value = '';
+                document.getElementById('newThemeRightWord').value = '';
+                updateThemeWordsList();
+            }
+        }
+
+        function updateNewPairsList() {
+            const container = document.getElementById('newPairsList');
+            container.innerHTML = '';
+            
+            tempWordPairs.forEach((pair, index) => {
+                const pairItem = document.createElement('div');
+                pairItem.className = 'pair-item';
+                pairItem.innerHTML = `
+                    <span>${pair.left} - ${pair.right}</span>
+                    <button class="delete-btn" onclick="removeWordPair(${index})">Eliminar</button>
+                `;
+                container.appendChild(pairItem);
+            });
+        }
+
+        function updateThemeWordsList() {
+            const container = document.getElementById('themeWordsList');
+            container.innerHTML = '';
+            
+            tempThemePairs.forEach((pair, index) => {
+                const pairItem = document.createElement('div');
+                pairItem.className = 'pair-item';
+                pairItem.innerHTML = `
+                    <span>${pair.left} - ${pair.right}</span>
+                    <button class="delete-btn" onclick="removeThemePair(${index})">Eliminar</button>
+                `;
+                container.appendChild(pairItem);
+            });
+        }
+
+        function removeWordPair(index) {
+            tempWordPairs.splice(index, 1);
+            updateNewPairsList();
+        }
+
+        function removeThemePair(index) {
+            tempThemePairs.splice(index, 1);
+            updateThemeWordsList();
+        }
+
+        function saveWordPairs() {
+            const selectedTheme = document.getElementById('addWordsThemeSelect').value;
+            
+            if (tempWordPairs.length > 0) {
+                themes[selectedTheme] = [...themes[selectedTheme], ...tempWordPairs];
+                showMessage(`Se añadieron ${tempWordPairs.length} pares al tema ${getThemeDisplayName(selectedTheme)}`, 'success');
+                closeModal('addWordsModal');
+                
+                // Reiniciar juego si es el tema actual
+                if (currentTheme === selectedTheme) {
+                    initGame();
+                }
+            }
+        }
+
+        function saveNewTheme() {
+            const themeName = document.getElementById('themeName').value.trim().toLowerCase();
+            
+            if (!themeName) {
+                showMessage('Por favor ingresa un nombre para el tema', 'error');
+                return;
+            }
+            
+            if (themes[themeName]) {
+                showMessage('Ya existe un tema con ese nombre', 'error');
+                return;
+            }
+            
+            if (tempThemePairs.length < 6) {
+                showMessage('El tema debe tener al menos 6 pares de palabras', 'error');
+                return;
+            }
+            
+            // Crear el nuevo tema
+            themes[themeName] = [...tempThemePairs];
+            
+            // Actualizar selector de temas
+            updateThemeSelector();
+            
+            showMessage(`Tema "${themeName}" creado exitosamente con ${tempThemePairs.length} pares`, 'success');
+            closeModal('addThemeModal');
+        }
+
+        function updateThemeSelector() {
+            const themeSelect = document.getElementById('themeSelect');
+            themeSelect.innerHTML = '';
+            
+            Object.keys(themes).forEach(themeKey => {
+                const option = document.createElement('option');
+                option.value = themeKey;
+                option.textContent = getThemeDisplayName(themeKey);
+                themeSelect.appendChild(option);
+            });
+            
+            themeSelect.value = currentTheme;
+        }
+
+        function getThemeDisplayName(themeKey) {
+            const displayNames = {
+                general: 'Conceptos Generales',
+                business: 'Negocios',
+                science: 'Ciencias',
+                technology: 'Tecnología',
+                education: 'Educación',
+                psychology: 'Psicología'
+            };
+            
+            return displayNames[themeKey] || themeKey.charAt(0).toUpperCase() + themeKey.slice(1);
+        }
+
+        function initGame() {
+            currentPairs = shuffleArray([...themes[currentTheme]]).slice(0, 6);
+            const leftWords = shuffleArray(currentPairs.map(pair => pair.left));
+            const rightWords = shuffleArray(currentPairs.map(pair => pair.right));
+            
+            createColumn('leftColumn', leftWords, 'left');
+            createColumn('rightColumn', rightWords, 'right');
+            
+            selectedLeft = null;
+            selectedRight = null;
+            score = 0;
+            matchedPairs = 0;
+            updateScore();
+            hideMessage();
+        }
+
+        function createColumn(containerId, words, side) {
+            const container = document.getElementById(containerId);
+            container.innerHTML = '';
+            
+            words.forEach((word, index) => {
+                const wordItem = document.createElement('div');
+                wordItem.className = 'word-item';
+                wordItem.textContent = word;
+                wordItem.dataset.word = word;
+                wordItem.dataset.side = side;
+                wordItem.onclick = () => selectWord(wordItem, side);
+                container.appendChild(wordItem);
+            });
+        }
+
+        function selectWord(element, side) {
+            if (element.classList.contains('matched') || element.classList.contains('error')) return;
+            
+            if (side === 'left') {
+                if (selectedLeft) selectedLeft.classList.remove('selected');
+                selectedLeft = element;
+                element.classList.add('selected');
+            } else {
+                if (selectedRight) selectedRight.classList.remove('selected');
+                selectedRight = element;
+                element.classList.add('selected');
+            }
+            
+            if (selectedLeft && selectedRight) {
+                setTimeout(checkMatch, 300);
+            }
+        }
+
+        function checkMatch() {
+            const leftWord = selectedLeft.dataset.word;
+            const rightWord = selectedRight.dataset.word;
+            
+            const isMatch = currentPairs.some(pair => 
+                pair.left === leftWord && pair.right === rightWord
+            );
+            
+            if (isMatch) {
+                selectedLeft.classList.add('matched');
+                selectedRight.classList.add('matched');
+                selectedLeft.classList.remove('selected');
+                selectedRight.classList.remove('selected');
+                
+                score += 10;
+                matchedPairs++;
+                showMessage('¡Correcto! +10 puntos', 'success');
+                
+                if (matchedPairs === currentPairs.length) {
+                    setTimeout(() => showMessage('¡Felicitaciones! Has completado el juego', 'success'), 500);
+                }
+            } else {
+                // Añadir clase de error con animación
+                selectedLeft.classList.add('error');
+                selectedRight.classList.add('error');
+                selectedLeft.classList.remove('selected');
+                selectedRight.classList.remove('selected');
+                
+                showMessage('Intenta de nuevo', 'error');
+                
+                // Remover clases de error después de la animación
+                setTimeout(() => {
+                    selectedLeft.classList.remove('error');
+                    selectedRight.classList.remove('error');
+                }, 1000);
+            }
+            
+            selectedLeft = null;
+            selectedRight = null;
+            updateScore();
+        }
+
+        function clearSelection() {
+            if (selectedLeft) {
+                selectedLeft.classList.remove('selected');
+                selectedLeft = null;
+            }
+            if (selectedRight) {
+                selectedRight.classList.remove('selected');
+                selectedRight = null;
+            }
+            hideMessage();
+        }
+
+        function newGame() {
+            initGame();
+        }
+
+        function updateScore() {
+            document.getElementById('score').textContent = score;
+        }
+
+        function showMessage(text, type) {
+            const message = document.getElementById('message');
+            message.textContent = text;
+            message.className = `message show ${type}`;
+            setTimeout(hideMessage, 3000);
+        }
+
+        function hideMessage() {
+            const message = document.getElementById('message');
+            message.classList.remove('show');
+        }
+
+        function shuffleArray(array) {
+            const shuffled = [...array];
+            for (let i = shuffled.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+            }
+            return shuffled;
+        }
+
+        // Inicializar el juego
+        initGame();
+    </script>
+</body>
+</html>
